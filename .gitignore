@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+/bin/
+/cpp_qt_app/build/
+/data/
+/work/
+/models/
+/datasets/
+/fence.git.bundle
+*.log

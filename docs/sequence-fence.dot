@@ -1,0 +1,8 @@
+digraph { graph [bgcolor="#ffffff",pad=0.17,nodesep=0.3,ranksep=0.48]; node [fontname="Microsoft YaHei",fontsize=11]; edge [fontname="Microsoft YaHei",color="#506a68",fontsize=9,arrowsize=.7]; rankdir=TB; node [shape=box,style="rounded,filled",fillcolor="#eef6f5",color="#79a89a",margin=".14,.1"]; 
+      validate [label="① 界面校验参数并禁用重复启动"];
+      launch [label="② QProcess 启动 Python · 登记作业"];
+      progress [label="③ Python 发出进度／指标事件"];
+      handle [label="④ C++ 更新进度曲线与运行状态"];
+      done [label="⑤ Python 保存产物与终态，界面显示结果"];
+      validate -> launch -> progress -> handle -> done;
+   }

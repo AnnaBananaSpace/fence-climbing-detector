@@ -1,0 +1,19 @@
+digraph { graph [bgcolor="#ffffff",pad=0.17,nodesep=0.3,ranksep=0.48]; node [fontname="Microsoft YaHei",fontsize=11]; edge [fontname="Microsoft YaHei",color="#506a68",fontsize=9,arrowsize=.7]; rankdir=TB; roles [shape=record,margin=".19,.10",style=filled,fillcolor="#eff4fc",color="#70988f",label="{roles|id PK\lcode UQ · name\l}"];
+menus [shape=record,margin=".19,.10",style=filled,fillcolor="#eff4fc",color="#70988f",label="{menus|id PK\lcode UQ · name · position\l}"];
+role_menus [shape=record,margin=".19,.10",style=filled,fillcolor="#eff4fc",color="#70988f",label="{role_menus|role_id PK FK\lmenu_id PK FK\l}"];
+users [shape=record,margin=".19,.10",style=filled,fillcolor="#eff4fc",color="#70988f",label="{users|id PK\lusername UQ · display_name\lrole_id FK\l}"];
+datasets [shape=record,margin=".19,.10",style=filled,fillcolor="#eff4fc",color="#70988f",label="{datasets|id PK · path UQ\lname · uploader · annotators\lstats · updated_at\l}"];
+annotation_events [shape=record,margin=".19,.10",style=filled,fillcolor="#eff4fc",color="#70988f",label="{annotation_events|id PK\ldataset_id FK · actor_id FK\limage_path\lbox_count · saved_at\l}"];
+jobs [shape=record,margin=".19,.10",style=filled,fillcolor="#eff4fc",color="#70988f",label="{jobs|id PK\lkind · status · error\lparams · result\lstarted_at · finished_at\l}"];
+job_datasets [shape=record,margin=".19,.10",style=filled,fillcolor="#eff4fc",color="#70988f",label="{job_datasets|job_id PK FK\ldataset_id PK FK\lstats_snapshot\l}"];
+training_epochs [shape=record,margin=".19,.10",style=filled,fillcolor="#eff4fc",color="#70988f",label="{training_epochs|job_id PK FK · epoch PK\lmetrics\l}"];
+model_artifacts [shape=record,margin=".19,.10",style=filled,fillcolor="#eff4fc",color="#70988f",label="{model_artifacts|id PK · job_id FK\lpath · format · metrics\l}"];
+inference_results [shape=record,margin=".19,.10",style=filled,fillcolor="#eff4fc",color="#70988f",label="{inference_results|job_id PK FK · result_no PK\lmodel · preview_path\ldetection_count\lmetrics · detections\l}"];
+
+    {rank=same; roles; menus; jobs; datasets;}
+    roles -> role_menus [label="1:N"]; menus -> role_menus [label="1:N"]; roles -> users [label="1:N"];
+    users -> annotation_events [label="1:N"]; datasets -> annotation_events [label="1:N"];
+    datasets -> job_datasets [label="1:N"]; jobs -> job_datasets [label="1:N"];
+    jobs -> training_epochs [label="1:N"]; jobs -> model_artifacts [label="1:N"];
+    jobs -> inference_results [label="1:N"];
+    }

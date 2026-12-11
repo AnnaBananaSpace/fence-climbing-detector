@@ -1,0 +1,10 @@
+digraph { graph [bgcolor="#ffffff",pad=0.17,nodesep=0.3,ranksep=0.48]; node [fontname="Microsoft YaHei",fontsize=11]; edge [fontname="Microsoft YaHei",color="#506a68",fontsize=9,arrowsize=.7]; rankdir=TB; node [shape=box,style="rounded,filled",fillcolor="#eef6f5",color="#79a89a",margin=".14,.1"]; 
+      qt [label="Qt 6 Widgets / C++17\n标注 · 训练 · 量化 · 检测"];
+      py [label="Python 子进程\nYOLO · ONNX Runtime"];
+      files [label="图片、YOLO 标签、PT / ONNX 文件",shape=folder];
+      db [label="SQLite\n数据集 · 作业 · 保存事件",shape=cylinder];
+      qt -> py [label="参数列表"];
+      py -> qt [label="分行 JSON · 进度和状态"];
+      qt -> files [label="读取和写入标签"]; py -> files [label="模型与结果"];
+      qt -> db [label="保存事件"]; py -> db [label="作业历史"];
+   }

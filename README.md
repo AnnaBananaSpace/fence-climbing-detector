@@ -1,0 +1,48 @@
+# 翻越围栏检测训练软件 2.0
+
+《工程案例》项目 2。延续原 Qt/C++ 训练软件，加入单类别 YOLO 图形化标注，并用菜单、工具栏和状态栏串起标注、训练、量化、检测与业务数据。使用 Qt 6 Widgets／C++17、Python、Ultralytics YOLO11n、ONNX Runtime 和 SQLite。
+
+## 启动
+
+1. 准备 64 位 Python 及项目列出的依赖，运行 `python -m pip install -r requirements.txt`。
+2. 按下文从源码构建。完成后可双击根目录的 `启动软件.bat`。
+3. 使用标注页打开 `demo/synthetic`，体验绘框和标签保存。检测与量化可在界面选择已训练的 YOLO 检测权重。训练至少需要两组带标注的原始图片，按自己的 YOLO 数据集目录选择。
+
+若使用虚拟环境，在启动前设置 `CLIMBTRAINER_PYTHON` 为解释器路径。数据集目录可通过 `CLIMBTRAINER_DATASET` 指定。
+
+## 演示视频
+
+在 [发布页](../../releases/tag/v1.0-demo) 下载实际界面操作演示。检测使用训练好的课程模型，演示画面使用项目生成的围栏示意图。
+
+## 验收操作
+
+| 页面 | 操作 | 输出 |
+| --- | --- | --- |
+| 图像标注 | 打开数据集或导入图片，拖动画框。单击目标框可选中，Delete 删除，Ctrl+Z 撤销，Ctrl+S 保存 | 邻近 labels 目录的 YOLO 标签，SQLite 标注事件 |
+| 模型训练 | 选择自己的 YOLO 数据集及 PT 初始权重；CPU 冒烟测试用 320、批量 2、1 轮 | PT、划分文件、训练日志和各轮验证指标 |
+| 模型量化 | 选择训练得到的 PT，导出尺寸选 640 | FP32 和动态 INT8 ONNX，体积对照及 CPU 校验 |
+| 检测与评估 | 选择模型和待测图像；验证集对比使用同尺寸模型对 | 预览、框、置信度、时延、mAP 和 JSON |
+| 业务数据 | 打开数据集或某类任务页，选中记录查看摘要 | 数据集登记及训练、量化、推理历史 |
+
+仅标注 `0 climbing` 类。目标框坐标按原图尺寸归一化。保存空标签代表已确认无目标。可导入新的图像到空目录，系统创建 YOLO 目录，训练前至少需要两组带目标框的图片。由同一原图增强的文件尽量保持原有文件命名，以供训练划分识别。
+
+## 从源码构建
+
+使用配套的 Qt、MinGW、CMake 和 Ninja，课程环境是 Qt 6.12 和 MinGW 13.1。工具安装在其他目录时修改路径或为构建脚本传参。
+
+```powershell
+.\build.ps1
+```
+
+构建脚本输出 `cpp_qt_app/build/ClimbTrainer.exe` 并部署所需 Qt 运行库。程序支持已存在的 `business.sqlite3` 并补充新表。数据库可通过 `CLIMBTRAINER_DB` 单独指定。模型与预览文件存储在工程目录，复制业务库时也要保留所需产物。原库历史补录命令：
+
+```powershell
+python py_scripts/history_script.py recover --db data/business.sqlite3 --archive-root .
+```
+
+## 源码、数据与文档
+
+- `cpp_qt_app` 为 Qt 源码，`py_scripts` 为训练、导出、推理和历史管理。
+- [数据库建表及初始数据](db/schema.sql)和 [ER 图](docs/er-fence.svg)。admin 是单机本地操作员的初始记录，标注保存留存操作者、数据集、图像、框数和时间。
+- [演示步骤与实测条件](docs/演示与验收.md)，实测数据见 `docs/verification.json`。
+- `demo/synthetic` 包含用于标注演示的示意图与 YOLO 标签。示例图由原项目使用 ImageGen 生成。

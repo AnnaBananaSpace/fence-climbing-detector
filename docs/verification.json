@@ -66,7 +66,7 @@
         640,
         640
       ],
-      "avg_ms": 77.8,
+      "avg_ms": 49.7,
       "dets": 1,
       "boxes": [
         {
@@ -83,5 +83,51 @@
       ]
     }
   },
-  "dataset_note": "同源历史权重，仅用于量化前后对照。"
+  "dataset_note": "同源历史权重，仅用于量化前后对照。",
+  "history_tests": {
+    "passed": 4,
+    "legacy_roundtrip": true,
+    "artifact_rows": 3,
+    "duplicated_output_paths": 0,
+    "foreign_key_errors": 0
+  },
+  "latency_retests": [
+    {
+      "method": "sequential, during concurrent compilation",
+      "images": 20,
+      "fp32_ms": 263.0,
+      "int8_ms": 439.1
+    },
+    {
+      "method": "alternating CPU",
+      "images": 20,
+      "fp32_ms": 149.0,
+      "int8_ms": 224.2,
+      "fp32_median_ms": 138.3,
+      "int8_median_ms": 226.3
+    },
+    {
+      "method": "sequential after revision, same 48-image validation split",
+      "images": 20,
+      "results": [
+        {
+          "model": "climb_course.onnx",
+          "size_mb": 10.13,
+          "avg_ms": 108.9,
+          "fps": 9.2,
+          "map50": 0.9113,
+          "map50_95": 0.595
+        },
+        {
+          "model": "climb_course_int8.onnx",
+          "size_mb": 2.87,
+          "avg_ms": 140.0,
+          "fps": 7.1,
+          "map50": 0.8929,
+          "map50_95": 0.5924
+        }
+      ]
+    }
+  ],
+  "conclusion": "模型体积减小，量化后的平均时延随测试条件变化。部署前需在目标机器上重新测量。"
 }

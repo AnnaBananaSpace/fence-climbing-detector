@@ -46,3 +46,9 @@ python py_scripts/history_script.py recover --db data/business.sqlite3 --archive
 - [数据库建表及初始数据](db/schema.sql)和 [ER 图](docs/er-fence.svg)。admin 是单机本地操作员的初始记录，标注保存留存操作者、数据集、图像、框数和时间。
 - [演示步骤与实测条件](docs/演示与验收.md)，实测数据见 `docs/verification.json`。
 - `demo/synthetic` 包含用于标注演示的示意图与 YOLO 标签。示例图由原项目使用 ImageGen 生成。
+
+## 历史库升级
+
+更新前请备份 SQLite 业务库和模型目录，并结束旧版任务。首次由 Python 打开旧库时，在同一事务中拆分历史任务结果并将 user_version 设为 2。模型产物按任务和格式唯一存储，推理明细按任务和序号存储。任务概览仅保留运行目录、输入信息等任务级属性。历史视图按需读取关联表并组装详情，外部模型文件不移动。
+
+在项目根目录运行 python tests/test_store.py -v 可复验迁移、重复导入、详情查询、写入回滚与重试。此测试仅使用 Python 标准库和临时数据库。

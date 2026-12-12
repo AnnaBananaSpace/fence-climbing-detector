@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS model_artifacts (
     metrics TEXT NOT NULL,
     UNIQUE(job_id, path)
 );
+CREATE UNIQUE INDEX IF NOT EXISTS artifact_job_format ON model_artifacts(job_id,format);
 CREATE TABLE IF NOT EXISTS inference_results (
     job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
     result_no INTEGER NOT NULL,

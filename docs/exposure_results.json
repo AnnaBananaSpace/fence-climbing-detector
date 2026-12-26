@@ -1,0 +1,126 @@
+{
+  "base": {
+    "original": {
+      "modified": 0,
+      "threshold": 0.4,
+      "tp": 45,
+      "fp": 6,
+      "fn": 9,
+      "precision": 0.8824,
+      "recall": 0.8333,
+      "f1": 0.8571
+    },
+    "dark": {
+      "modified": 48,
+      "threshold": 0.4,
+      "tp": 45,
+      "fp": 5,
+      "fn": 9,
+      "precision": 0.9,
+      "recall": 0.8333,
+      "f1": 0.8654
+    },
+    "blur": {
+      "modified": 0,
+      "threshold": 0.4,
+      "tp": 18,
+      "fp": 22,
+      "fn": 36,
+      "precision": 0.45,
+      "recall": 0.3333,
+      "f1": 0.383
+    },
+    "small": {
+      "modified": 0,
+      "threshold": 0.4,
+      "tp": 36,
+      "fp": 7,
+      "fn": 18,
+      "precision": 0.8372,
+      "recall": 0.6667,
+      "f1": 0.7423
+    },
+    "background": {
+      "modified": 1,
+      "threshold": 0.4,
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "people": {
+      "modified": 1,
+      "threshold": 0.4,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    }
+  },
+  "augmented": {
+    "original": {
+      "modified": 0,
+      "threshold": 0.4,
+      "tp": 46,
+      "fp": 9,
+      "fn": 8,
+      "precision": 0.8364,
+      "recall": 0.8519,
+      "f1": 0.844
+    },
+    "dark": {
+      "modified": 48,
+      "threshold": 0.4,
+      "tp": 45,
+      "fp": 9,
+      "fn": 9,
+      "precision": 0.8333,
+      "recall": 0.8333,
+      "f1": 0.8333
+    },
+    "blur": {
+      "modified": 0,
+      "threshold": 0.4,
+      "tp": 34,
+      "fp": 3,
+      "fn": 20,
+      "precision": 0.9189,
+      "recall": 0.6296,
+      "f1": 0.7473
+    },
+    "small": {
+      "modified": 0,
+      "threshold": 0.4,
+      "tp": 37,
+      "fp": 3,
+      "fn": 17,
+      "precision": 0.925,
+      "recall": 0.6852,
+      "f1": 0.7872
+    },
+    "background": {
+      "modified": 1,
+      "threshold": 0.4,
+      "tp": 0,
+      "fp": 2,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "people": {
+      "modified": 1,
+      "threshold": 0.4,
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    }
+  }
+}

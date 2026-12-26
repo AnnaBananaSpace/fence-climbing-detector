@@ -25,6 +25,9 @@
 #include <QProgressBar>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QSlider>
+#include <QCheckBox>
+#include <QScrollArea>
 #include <QStackedWidget>
 #include <QStandardPaths>
 #include <QTableWidget>
@@ -139,7 +142,7 @@ const QString imageFilter = QStringLiteral("图片 (*.jpg *.jpeg *.png *.bmp *.w
 }
 
 MainWindow::MainWindow(const QString &root) : root_(root) {
-    setWindowTitle(QStringLiteral("翻越围栏检测训练软件"));
+    setWindowTitle(QStringLiteral("翻越围栏检测训练软件 2.3"));
     resize(1140, 750);
     setMinimumSize(970, 650);
     const auto desktop = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation)
@@ -222,7 +225,7 @@ MainWindow::MainWindow(const QString &root) : root_(root) {
     auto *help = menuBar()->addMenu(QStringLiteral("帮助"));
     help->addAction(QStringLiteral("关于"), this, [this] {
         QMessageBox::about(this, QStringLiteral("关于围栏检测"),
-                           QStringLiteral("翻越围栏检测训练软件 2.0\n工程案例课程项目 · 刘安娜\n使用 Qt 与 Ultralytics YOLO"));
+                           QStringLiteral("翻越围栏检测训练软件 2.3\n工程案例课程项目 · 刘安娜\n使用 Qt 与 Ultralytics YOLO"));
     });
     statusBar()->showMessage(QStringLiteral("就绪"));
     statusBar()->addPermanentWidget(label(QStringLiteral("© 2026 刘安娜 · 工程案例")));
@@ -248,6 +251,10 @@ MainWindow::MainWindow(const QString &root) : root_(root) {
     });
     connect(runner_, &PyRunner::stage, this, [this](const QJsonObject &data) {
         if (!active_ || !active_->stop->isEnabled()) return;
+        if (active_ == &infer_ && data.value("preview_boxes").isArray()) {
+            previewBoxes_ = data.value("preview_boxes").toArray();
+            hasCandidates_ = true;
+        }
         const auto message = data.value("message").toString();
         if (!message.isEmpty()) active_->status->setText(message);
         const int total = data.value("total").toInt();
@@ -348,16 +355,16 @@ QWidget *MainWindow::makeTrain() {
     train_.settings = card(settings, QStringLiteral("训练配置"));
     auto *config = form(settings);
     config->addRow(QStringLiteral("数据集"), pathField(dataset_, defaultDataset_));
-    config->addRow(QStringLiteral("初始权重"), pathField(weights_, {}, weightsFilter));
+    config->addRow(QStringLiteral("初始权重"), pathField(weights_, QFileInfo::exists(root_ + "/models/climb_course.pt") ? root_ + "/models/climb_course.pt" : QString{}, weightsFilter));
     weights_->setPlaceholderText(QStringLiteral("可选 · 默认随机初始化"));
-    auto *epochs = number(1, 1000, 30);
-    auto *batch = number(1, 64, 8);
+    auto *epochs = number(1, 1000, 3);
+    auto *batch = number(1, 64, 4);
     auto *size = sizes();
     auto *rate = new QDoubleSpinBox;
     rate->setDecimals(5);
     rate->setRange(0.00001, 1);
     rate->setSingleStep(0.0001);
-    rate->setValue(0.001);
+    rate->setValue(0.0001);
     auto *device = new QComboBox;
     device->addItem(QStringLiteral("自动选择"), "auto");
     device->addItem("CPU", "cpu");
@@ -367,7 +374,7 @@ QWidget *MainWindow::makeTrain() {
     config->addRow(QStringLiteral("输入尺寸"), size);
     config->addRow(QStringLiteral("初始学习率"), rate);
     config->addRow(QStringLiteral("计算设备"), device);
-    auto *hint = label(QStringLiteral("按原图组划分训练集与验证集。CPU 演示可先用 320 尺寸训练 1 轮。"), "muted");
+    auto *hint = label(QStringLiteral("演示集仅适合验证流程。小样本请保留初始权重，新模型应在独立数据上复核。"), "muted");
     hint->setWordWrap(true);
     settings->addWidget(hint);
     settings->addStretch();
@@ -410,7 +417,7 @@ QWidget *MainWindow::makeQuant() {
     QVBoxLayout *settings, *results;
     quant_.settings = card(settings, QStringLiteral("导出配置"));
     auto *config = form(settings);
-    config->addRow(QStringLiteral("PT 权重"), pathField(quantModel_, latestWeight(root_), weightsFilter));
+    config->addRow(QStringLiteral("PT 权重"), pathField(quantModel_, QFileInfo::exists(root_ + "/models/climb_course.pt") ? root_ + "/models/climb_course.pt" : latestWeight(root_), weightsFilter));
     auto *size = sizes();
     config->addRow(QStringLiteral("导出尺寸"), size);
     quant_.body->addWidget(quant_.settings);
@@ -439,12 +446,23 @@ QWidget *MainWindow::makeQuant() {
     sizeRows->addRow("INT8", int8Bar_);
     results->addWidget(sizeChart_);
     sizeChart_->hide();
+    useExport_ = new QPushButton(QStringLiteral("用本次导出的模型对比"));
+    useExport_->hide();
+    results->addWidget(useExport_, 0, Qt::AlignHCenter);
+    connect(useExport_, &QPushButton::clicked, this, [this] {
+        if (active_) return;
+        mode_->setCurrentIndex(1);
+        modelA_->setText(QDir::toNativeSeparators(exportFp32_));
+        modelB_->setText(QDir::toNativeSeparators(exportInt8_));
+        stack_->setCurrentWidget(infer_.page);
+    });
     results->addStretch();
     quant_.body->addWidget(right, 1);
     connect(quant_.start, &QPushButton::clicked, this, [=] {
         const auto weight = pathText(quantModel_);
         if (!QFileInfo(weight).isFile()) return failInput(quant_, QStringLiteral("请选择有效的 PT 权重文件。"));
         sizeChart_->hide();
+        useExport_->hide();
         quantResult_->setText(QStringLiteral("正在生成模型…"));
         start(quant_, "quantize_script.py", {"--model", weight, "--imgsz", size->currentText()});
     });
@@ -479,20 +497,48 @@ QWidget *MainWindow::makeInfer() {
         int8 = entry.filePath() + "/" + name;
         break;
     }
+    const auto course = root_ + "/models/quant/course-pair/climb_course.onnx";
+    const auto compact = root_ + "/models/quant/course-pair/climb_course_int8.onnx";
+    if (QFileInfo(course).isFile()) {
+        fp32 = course;
+        int8 = QFileInfo(compact).isFile() ? compact : QString{};
+    }
     config->addRow(QStringLiteral("检测模型"), pathField(modelA_, fp32, modelFilter));
+    modelA_->setObjectName("detectionModel");
     const QDir demo(defaultDataset_ + "/train/images");
     const auto images = demo.entryList({"*.jpg", "*.png"}, QDir::Files, QDir::Name);
     const auto sample = images.isEmpty() ? QString{} : demo.filePath(images.first());
     auto *imageField = pathField(source_, sample, imageFilter);
+    source_->setObjectName("detectionImage");
     sourceLabel_ = label(QStringLiteral("待检测图片"));
     config->addRow(sourceLabel_, imageField);
     auto *size = sizes();
     config->addRow(QStringLiteral("动态输入尺寸"), size);
-    auto *confidence = new QDoubleSpinBox;
-    confidence->setRange(0.01, 0.99);
-    confidence->setSingleStep(0.05);
-    confidence->setValue(0.50);
-    config->addRow(QStringLiteral("置信度阈值"), confidence);
+    auto *thresholdRow = new QWidget;
+    auto *thresholdLayout = new QHBoxLayout(thresholdRow);
+    thresholdLayout->setContentsMargins(0, 0, 0, 0);
+    auto *slider = new QSlider(Qt::Horizontal);
+    slider->setObjectName("thresholdSlider");
+    slider->setRange(1, 99);
+    slider->setValue(40);
+    slider->setStyleSheet("QSlider::groove:horizontal{height:5px;background:#31485e;border-radius:2px;}"
+                          "QSlider::sub-page:horizontal{background:#4ce2cb;border-radius:2px;}"
+                          "QSlider::handle:horizontal{background:#b2fcf0;width:14px;margin:-5px 0;border-radius:7px;}");
+    confidence_ = new QDoubleSpinBox;
+    confidence_->setObjectName("thresholdValue");
+    confidence_->setRange(0.01, 0.99);
+    confidence_->setSingleStep(0.01);
+    confidence_->setValue(0.40);
+    confidence_->setMinimumWidth(80);
+    thresholdLayout->addWidget(slider, 1);
+    thresholdLayout->addWidget(confidence_);
+    config->addRow(QStringLiteral("置信度阈值"), thresholdRow);
+    connect(slider, &QSlider::valueChanged, this, [this](int v) { confidence_->setValue(v / 100.0); });
+    connect(confidence_, &QDoubleSpinBox::valueChanged, this, [this, slider](double v) {
+        slider->setValue(qRound(v * 100));
+        if (mode_->currentIndex() == 0) filterPreview();
+        else clearDetection();
+    });
 
     comparisonFields_ = new QWidget;
     auto *comparisonLayout = new QVBoxLayout(comparisonFields_);
@@ -506,15 +552,84 @@ QWidget *MainWindow::makeInfer() {
     comparison->addRow(QStringLiteral("测速张数"), samples);
     settings->addWidget(comparisonFields_);
     comparisonFields_->hide();
-    auto *hint = label(QStringLiteral("固定尺寸 ONNX 使用模型自身的输入尺寸。"), "muted");
+    auto *courseButton = new QPushButton(QStringLiteral("使用课程模型"));
+    if (!QFileInfo(course).isFile()) courseButton->hide();
+    connect(courseButton, &QPushButton::clicked, this, [=] {
+        modelA_->setText(QDir::toNativeSeparators(course));
+        if (QFileInfo(compact).isFile()) modelB_->setText(QDir::toNativeSeparators(compact));
+        confidence_->setValue(0.40);
+        size->setCurrentText("640");
+    });
+    courseButton->setToolTip(QStringLiteral("选择课程模型，阈值恢复 0.40，保留当前图片"));
+    auto *mirror = new QCheckBox(QStringLiteral("镜像复检"));
+    mirror->setToolTip(QStringLiteral("将原图和水平翻转图各检测一次，再合并同类重叠框。耗时会增加。"));
+    connect(courseButton, &QPushButton::clicked, mirror, [mirror] { mirror->setChecked(false); });
+    connect(mirror, &QCheckBox::toggled, this, &MainWindow::clearDetection);
+    auto *options = new QHBoxLayout;
+    options->addWidget(courseButton,1);
+    const auto augmented = root_ + "/models/robust/climb_augmented.onnx";
+    auto *augButton = new QPushButton(QStringLiteral("增强模型"));
+    augButton->setToolTip(QStringLiteral("切换到增强训练权重，保留图片和当前阈值。验证集对比时以课程模型为对照。"));
+    augButton->setVisible(QFileInfo(augmented).isFile());
+    connect(augButton, &QPushButton::clicked, this, [=] {
+        modelA_->setText(QDir::toNativeSeparators(augmented));
+        if (QFileInfo(course).isFile()) modelB_->setText(QDir::toNativeSeparators(course));
+        size->setCurrentText("640");
+    });
+    options->addWidget(augButton,1);
+    auto *lightFix = new QCheckBox(QStringLiteral("暗图补偿"));
+    lightFix->setObjectName("autoExposure");
+    lightFix->setToolTip(QStringLiteral("仅在图像平均灰度低于 70 时尝试提亮，最多放大 3.2 倍。"));
+    connect(lightFix, &QCheckBox::toggled, this, &MainWindow::clearDetection);
+    auto *extras = new QHBoxLayout;
+    extras->addWidget(mirror);
+    extras->addWidget(lightFix);
+    settings->addLayout(options);
+    settings->addLayout(extras);
+    reviewButton_ = new QPushButton(QStringLiteral("逐图复核"));
+    reviewButton_->hide();
+    auto *reviewRow = new QHBoxLayout;
+    auto *openReport = new QPushButton(QStringLiteral("查看课程实测"));
+    const auto courseReport = root_ + "/docs/review.html";
+    if (!QFileInfo::exists(courseReport)) openReport->hide();
+    connect(openReport,&QPushButton::clicked,this,[courseReport] {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(courseReport));
+    });
+    connect(reviewButton_,&QPushButton::clicked,this,[this] {
+        if (QFileInfo::exists(reviewFile_)) QDesktopServices::openUrl(QUrl::fromLocalFile(reviewFile_));
+    });
+    reviewRow->addWidget(openReport);
+    const auto augmentedReport = root_ + "/docs/augmented.html";
+    auto *augResults = new QPushButton(QStringLiteral("增强前后对比"));
+    augResults->setVisible(QFileInfo(augmentedReport).isFile());
+    connect(augResults, &QPushButton::clicked, this, [augmentedReport] {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(augmentedReport));
+    });
+    reviewRow->addWidget(augResults);
+    settings->addLayout(reviewRow);
+    auto *hint = label(QStringLiteral("先检测一次，再拖动阈值实时筛选。固定尺寸 ONNX 使用模型自身尺寸。"), "muted");
     hint->setWordWrap(true);
     settings->addWidget(hint);
     settings->addStretch();
-    row->addWidget(infer_.settings, 4);
+    auto *scroll = new QScrollArea;
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidgetResizable(true);
+    scroll->setMinimumWidth(375);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    settings->setSizeConstraint(QLayout::SetMinimumSize);
+    scroll->setWidget(infer_.settings);
+    row->addWidget(scroll, 4);
 
     auto *right = card(results);
     previewTitle_ = label(sample.isEmpty() ? QStringLiteral("图像预览") : QStringLiteral("待检测原图"), "section");
-    results->addWidget(previewTitle_);
+    auto *titleRow = new QHBoxLayout;
+    titleRow->addWidget(previewTitle_, 1);
+    titleRow->addWidget(reviewButton_);
+    results->addLayout(titleRow);
+    scoreHint_ = label({}, "muted");
+    scoreHint_->setWordWrap(true);
+    scoreHint_->hide();
+    results->addWidget(scoreHint_);
     preview_ = new Preview;
     preview_->showImage(sample);
     results->addWidget(preview_, 1);
@@ -528,22 +643,28 @@ QWidget *MainWindow::makeInfer() {
     inferTable_->hide();
     infer_.body->addWidget(inferTable_);
 
-    connect(source_, &QLineEdit::textChanged, this, [this] {
-        if (mode_->currentIndex() != 0) return;
-        preview_->showImage(pathText(source_));
-        previewTitle_->setText(QStringLiteral("待检测原图"));
-        inferTable_->hide();
-        setOutput(infer_, {});
-    });
+    for (auto *input : {modelA_, source_})
+        connect(input, &QLineEdit::textChanged, this, &MainWindow::clearDetection);
+    for (auto *input : {modelB_, evalDataset_, evalConfig_})
+        connect(input, &QLineEdit::textChanged, this, [this] {
+            if (mode_->currentIndex() == 1) clearDetection();
+        });
+    connect(size, &QComboBox::currentIndexChanged, this, &MainWindow::clearDetection);
+    connect(samples, &QSpinBox::valueChanged, this, &MainWindow::clearDetection);
     connect(mode_, &QComboBox::currentIndexChanged, this, [=](int index) {
         config->setRowVisible(imageField, index == 0);
         comparisonFields_->setVisible(index != 0);
+        mirror->setVisible(index == 0);
+        lightFix->setVisible(index == 0);
+        augButton->setVisible(index == 0 && QFileInfo(augmented).isFile());
+        augResults->setVisible(index == 0 && QFileInfo(augmentedReport).isFile());
+        openReport->setVisible(index == 0 && QFileInfo::exists(courseReport));
+        courseButton->setVisible(index == 0 && QFileInfo(course).isFile());
         infer_.start->setText(index == 0 ? QStringLiteral("开始检测") : QStringLiteral("开始对比"));
-        preview_->showImage(index == 0 ? pathText(source_) : QString{});
-        previewTitle_->setText(index == 0 ? QStringLiteral("待检测原图") : QStringLiteral("验证图预览"));
-        inferTable_->hide();
-        setOutput(infer_, {});
-        infer_.status->setText(QStringLiteral("就绪"));
+        hint->setText(index == 0
+            ? QStringLiteral("先检测一次，再拖动阈值实时筛选。固定尺寸 ONNX 使用模型自身尺寸。")
+            : QStringLiteral("阈值筛选预测框，mAP 由验证流程独立计算。"));
+        clearDetection();
     });
     connect(inferTable_, &QTableWidget::currentCellChanged, this, [this](int row, int, int, int) {
         updatePreview(row);
@@ -556,6 +677,8 @@ QWidget *MainWindow::makeInfer() {
             const auto path = pathText(source_);
             if (!QFileInfo(path).isFile()) return failInput(infer_, QStringLiteral("请选择有效的图片。"));
             args << "--image" << path;
+            if (mirror->isChecked()) args << "--mirror";
+            if (lightFix->isChecked()) args << "--auto-exposure";
         } else {
             const auto second = pathText(modelB_);
             const auto folder = pathText(evalDataset_);
@@ -569,10 +692,9 @@ QWidget *MainWindow::makeInfer() {
             args << second << "--dataset-dir" << folder << "--samples" << QString::number(samples->value());
             if (!yaml.isEmpty()) args << "--data" << yaml;
         }
-        args << "--imgsz" << size->currentText() << "--conf" << QString::number(confidence->value(), 'f', 2);
-        inferenceResults_ = {};
-        inferTable_->setRowCount(0);
-        inferTable_->hide();
+        confidence_->interpretText();
+        args << "--imgsz" << size->currentText() << "--conf" << QString::number(confidence_->value(), 'f', 2);
+        clearDetection();
         start(infer_, "infer_script.py", args);
     });
     return infer_.page;
@@ -606,11 +728,77 @@ void MainWindow::failInput(TaskPage &page, const QString &error) {
     page.status->setText(error);
 }
 
+void MainWindow::clearDetection() {
+    inferenceResults_ = {};
+    previewBoxes_ = {};
+    reviewButton_->hide();
+    reviewFile_.clear();
+    hasCandidates_ = false;
+    inferTable_->setRowCount(0);
+    inferTable_->hide();
+    scoreHint_->hide();
+    infer_.log->clear();
+    infer_.status->setStyleSheet({});
+    infer_.status->setText(QStringLiteral("就绪"));
+    infer_.progress->setValue(0);
+    setOutput(infer_, {});
+    const bool single = mode_->currentIndex() == 0;
+    preview_->showImage(single ? pathText(source_) : QString{});
+    previewTitle_->setText(single ? QStringLiteral("待检测原图") : QStringLiteral("验证图预览"));
+}
+
+void MainWindow::filterPreview() {
+    if (inferenceResults_.isEmpty()) return;
+    const auto result = inferenceResults_.first().toObject();
+    const double threshold = confidence_->value();
+    const bool saved = qRound(threshold * 100) == qRound(savedThreshold_ * 100);
+    if (!saved && !hasCandidates_) return clearDetection();
+    QJsonArray kept;
+    double best = 0;
+    for (const auto &item : previewBoxes_) {
+        const double score = item.toObject().value("confidence").toDouble();
+        best = qMax(best, score);
+        if (float(score) > float(threshold)) kept.append(item);
+    }
+    if (saved) kept = result.value("boxes").toArray();
+    preview_->setBoxes(kept);
+    const auto thresholdText = QString::number(threshold, 'f', 2);
+    previewTitle_->setText(QStringLiteral("%1  ·  %2 个目标  ·  阈值 %3")
+        .arg(saved ? QStringLiteral("检测结果") : QStringLiteral("实时预览"))
+        .arg(kept.size()).arg(thresholdText));
+    if (inferTable_->item(0, 6)) inferTable_->item(0, 6)->setText(QString::number(kept.size()));
+    inferTable_->setColumnHidden(2, !saved);
+    QString tip;
+    if (previewBoxes_.isEmpty()) {
+        tip = QStringLiteral("未找到分数超过 0.01 的候选框。请检查图片或更换模型。");
+    } else {
+        tip = QStringLiteral("最高分 %1  ·  保留 %2 / %3 个候选框")
+            .arg(QString::number(best, 'f', 4)).arg(kept.size()).arg(previewBoxes_.size());
+        if (kept.isEmpty()) tip += QStringLiteral("  ·  可降低阈值");
+    }
+    scoreHint_->setText(tip);
+    scoreHint_->show();
+    infer_.status->setText(saved ? QStringLiteral("检测完成  ·  已保存本次结果")
+        : QStringLiteral("仅预览，点击“开始检测”保存新结果。上次保存阈值 %1").arg(savedThreshold_, 0, 'f', 2));
+    infer_.open->setEnabled(saved && QFileInfo(infer_.output).isDir());
+}
+
 void MainWindow::updatePreview(int row) {
     if (row < 0 || row >= inferenceResults_.size()) return;
+    if (mode_->currentIndex() == 0) {
+        filterPreview();
+        return;
+    }
     const auto result = inferenceResults_.at(row).toObject();
     preview_->showImage(result.value("sample_img").toString());
-    previewTitle_->setText(QStringLiteral("检测结果  ·  %1 个目标").arg(result.value("dets").toInt()));
+    previewTitle_->setText(QStringLiteral("示例图  ·  %1 个目标").arg(result.value("dets").toInt()));
+    const auto q = result.value("quality").toObject();
+    if (!q.isEmpty()) {
+        scoreHint_->setText(QStringLiteral("验证集  ·  匹配 %1   误检 %2   漏检 %3   F1 %4")
+            .arg(q.value("tp").toInt()).arg(q.value("fp").toInt()).arg(q.value("fn").toInt())
+            .arg(formatMetric(q,"f1",3)));
+        scoreHint_->show();
+    }
 }
 
 void MainWindow::finish(const QJsonObject &status) {
@@ -641,14 +829,15 @@ void MainWindow::finish(const QJsonObject &status) {
         page.status->setText(QStringLiteral("训练完成  ·  mAP50 %1  /  mAP50–95 %2")
                              .arg(formatMetric(metrics, "map50"), formatMetric(metrics, "map50_95")));
         setOutput(page, status.value("run_dir").toString());
-        quantModel_->setText(QDir::toNativeSeparators(model));
-        evalConfig_->setText(QDir::toNativeSeparators(data));
+        page.log->appendPlainText(QStringLiteral("请先核对新权重的检测效果，再在量化页手动选择。"));
+        if (metrics.value("map50").toDouble() < 0.1) page.status->setText(QStringLiteral("训练完成，验证 mAP50 低于 0.10，请核对标注、初始权重和样本量。"));
         page.log->appendPlainText(QStringLiteral("最佳权重 %1\n数据划分 %2").arg(model, data));
     } else if (&page == &quant_) {
         const auto fp32 = status.value("fp32_path").toString();
         const auto int8 = status.value("int8_path").toString();
-        modelA_->setText(QDir::toNativeSeparators(fp32));
-        modelB_->setText(QDir::toNativeSeparators(int8));
+        exportFp32_ = fp32;
+        exportInt8_ = int8;
+        useExport_->show();
         quantResult_->setText(QStringLiteral("FP32  %1 MiB   →   INT8  %2 MiB")
                               .arg(formatMetric(status, "fp32_mb", 2), formatMetric(status, "int8_mb", 2)));
         page.status->setText(QStringLiteral("量化完成  ·  体积比 %1×  ·  CPU 校验通过")
@@ -663,7 +852,13 @@ void MainWindow::finish(const QJsonObject &status) {
         sizeChart_->show();
         setOutput(page, QFileInfo(fp32).absolutePath());
     } else {
+        reviewFile_ = status.value("review_file").toString();
+        reviewButton_->setVisible(QFileInfo(reviewFile_).isFile());
+        savedThreshold_ = status.value("confidence").toDouble(confidence_->value());
         inferenceResults_ = status.value("results").toArray();
+        if (!hasCandidates_ && !inferenceResults_.isEmpty())
+            previewBoxes_ = inferenceResults_.first().toObject().value("boxes").toArray();
+        inferTable_->setColumnHidden(2, false);
         for (const auto &item : inferenceResults_) {
             const auto result = item.toObject();
             addRow(inferTable_, {result.value("model").toString(), formatMetric(result, "size_mb", 2),
@@ -677,8 +872,7 @@ void MainWindow::finish(const QJsonObject &status) {
         inferTable_->show();
         inferTable_->setCurrentCell(0, 0);
         updatePreview(0);
-        page.status->setText(mode_->currentIndex() == 0 ? QStringLiteral("检测完成")
-                          : QStringLiteral("对比完成  ·  点选结果行切换模型预览"));
+        if (!singleImage) page.status->setText(QStringLiteral("对比完成  ·  选择模型行或打开逐图复核"));
         setOutput(page, status.value("run_dir").toString());
     }
     if (!success) {

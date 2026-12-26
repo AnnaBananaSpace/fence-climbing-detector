@@ -1,4 +1,7 @@
 #pragma once
+#include <QImageReader>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QPainter>
 #include <QPainterPath>
 #include <QWidget>
@@ -116,7 +119,14 @@ class Preview : public QWidget {
 public:
     Preview() { setMinimumHeight(200); }
     void showImage(const QString &path) {
-        image_ = path.isEmpty() ? QPixmap{} : QPixmap(path);
+        boxes_ = {};
+        QImageReader reader(path);
+        reader.setAutoTransform(true);
+        image_ = path.isEmpty() ? QPixmap{} : QPixmap::fromImage(reader.read());
+        update();
+    }
+    void setBoxes(const QJsonArray &boxes) {
+        boxes_ = boxes;
         update();
     }
 protected:
@@ -135,8 +145,51 @@ protected:
         }
         const auto size = image_.size().scaled(area.size(), Qt::KeepAspectRatio);
         const QPoint offset((area.width() - size.width()) / 2, (area.height() - size.height()) / 2);
-        paint.drawPixmap(QRect(area.topLeft() + offset, size), image_);
+        const QRect target(area.topLeft() + offset, size);
+        paint.drawPixmap(target, image_);
+        paint.setClipRect(target);
+        const qreal sx = qreal(size.width()) / image_.width();
+        const qreal sy = qreal(size.height()) / image_.height();
+        QFont tag = font();
+        tag.setBold(true);
+        tag.setPixelSize(13);
+        paint.setFont(tag);
+        QRegion labels;
+        for (const auto &entry : boxes_) {
+            const auto box = entry.toObject();
+            const auto xy = box.value("xyxy").toArray();
+            if (xy.size() != 4) continue;
+            const QRectF rect(target.left() + sx * xy.at(0).toDouble(),
+                              target.top() + sy * xy.at(1).toDouble(),
+                              sx * (xy.at(2).toDouble() - xy.at(0).toDouble()),
+                              sy * (xy.at(3).toDouble() - xy.at(1).toDouble()));
+            const auto score = QString::number(box.value("confidence").toDouble(), 'f', 3);
+            const auto cls = box.value("class_name").toString();
+            const auto name = boxes_.size() > 1 && cls == "climbing" ? score : cls + "  " + score;
+            const QColor ink("#1052bb");
+            paint.setBrush(Qt::NoBrush);
+            paint.setPen(QPen(ink, 2.5));
+            paint.drawRect(rect);
+            const int w = qMin(target.width(), paint.fontMetrics().horizontalAdvance(name) + 14);
+            const int h = paint.fontMetrics().height() + 5;
+            QRect badge(qBound(target.left(), int(rect.left()), target.right() - w + 1),
+                        qMax(target.top(), int(rect.top()) - h), w, h);
+            if (labels.intersects(badge)) {
+                for (int delta : {-1, 1, -2, 2, -3, 3}) {
+                    const auto pos = badge.translated(0, delta * (h + 2));
+                    if (target.contains(pos) && !labels.intersects(pos)) {
+                        badge = pos;
+                        break;
+                    }
+                }
+            }
+            labels += badge;
+            paint.fillRect(badge, ink);
+            paint.setPen(Qt::white);
+            paint.drawText(badge, Qt::AlignCenter, name);
+        }
     }
 private:
     QPixmap image_;
+    QJsonArray boxes_;
 };

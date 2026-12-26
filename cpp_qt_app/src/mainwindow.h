@@ -53,6 +53,8 @@ private:
     void setOutput(TaskPage &page, const QString &path);
     void failInput(TaskPage &page, const QString &error);
     void updatePreview(int row);
+    void clearDetection();
+    void filterPreview();
     void finish(const QJsonObject &status);
 
     QString root_;
@@ -79,5 +81,14 @@ private:
     QWidget *sizeChart_ = nullptr;
     QProgressBar *fp32Bar_ = nullptr, *int8Bar_ = nullptr;
     QJsonArray inferenceResults_;
+    QJsonArray previewBoxes_;
+    QDoubleSpinBox *confidence_ = nullptr;
+    QLabel *scoreHint_ = nullptr;
+    QPushButton *reviewButton_ = nullptr;
+    QString reviewFile_;
+    QPushButton *useExport_ = nullptr;
+    QString exportFp32_, exportInt8_;
+    double savedThreshold_ = 0;
+    bool hasCandidates_ = false;
     bool closing_ = false;
 };

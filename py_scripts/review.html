@@ -1,0 +1,63 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>围栏检测 · 逐图复核</title>
+<style>
+*{box-sizing:border-box}body{background:#0a1420;color:#e9f2fc;margin:auto;max-width:1400px;padding:34px 4%;font:15px/1.6 "Microsoft YaHei",sans-serif}
+h1{margin:4px 0;font-size:32px}p,small{color:#acc1d4}strong,output{color:#62e3cc}
+header,.controls,.legend,.stats{display:flex;align-items:center;gap:18px;flex-wrap:wrap}header,.legend{justify-content:space-between}
+.controls,.stats,article{background:#112233;border-radius:12px;border:1px solid #29435b;padding:16px}.controls{margin:20px 0 12px}
+select,button{background:#1b364b;color:#f5fcff;border:1px solid #365876;padding:9px;border-radius:7px;font:inherit;max-width:100%;cursor:pointer}
+input{accent-color:#56ddc6;width:clamp(140px,22vw,340px)}.stats{justify-content:space-between;gap:10px;padding:14px 22px}
+.stats div span{display:block;font-size:26px;font-weight:bold}.stats div{color:#bccfde;font-size:13px}
+.legend{margin:22px 0 14px}main{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(265px,100%),1fr))}
+article{padding:12px;min-width:0}canvas{width:100%;display:block;border-radius:6px;background:#08111a}small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:10px}
+i{display:inline-block;width:11px;height:11px;border-radius:3px;margin:0 7px 0 14px}footer{margin-top:26px;color:#acc1d4}label{display:flex;align-items:center;gap:10px}
+</style>
+<header><div><strong>CLIMB / 质量分析</strong><h1>检测结果逐图复核</h1></div><span id="count"></span></header>
+<p id="note"></p>
+<div class="controls"><select id="model" aria-label="检测模型"></select><label>置信度阈值<input type="range" min="0" step="1" id="threshold"><output id="value"></output></label><button id="best">使用本组最高 F1 阈值</button></div>
+<div class="stats" id="stats"></div>
+<div class="legend"><div><i style="background:#3be7ad"></i>匹配框<i style="background:#ff795f"></i>误检框<i style="background:#ffe065"></i>漏检标注</div>
+<select id="filter" aria-label="筛选样本"><option value="error">只看误检与漏检</option><option value="miss">只看漏检</option><option value="false">只看误检</option><option value="all">全部图片</option></select></div>
+<main id="gallery"></main><footer>按置信度降序将预测框与同类别标注一对一匹配，交并比至少为 0.50。误检与漏检均按框计数。最高 F1 只反映当前数据与所列阈值，不能代表新场景表现。</footer>
+<script>
+const d=__REPORT_DATA__, el=id=>document.getElementById(id), slider=el('threshold'), model=el('model')
+el('count').textContent=d.images.length+' 张图　/　'+d.images.reduce((s,x)=>s+x.gt.length,0)+' 个标注框'
+el('note').textContent=d.note
+d.models.forEach((m,i)=>model.add(new Option(m.name,i)))
+const grid=d.models[0].scores
+slider.max=grid.length-1
+slider.value=grid.findIndex(s=>s.threshold===d.initial)
+const pct=n=>(n*100).toFixed(1)+'%'
+function draw(){
+ const m=d.models[model.value], s=m.scores[slider.value], mode=el('filter').value
+ el('value').textContent=s.threshold.toFixed(2)
+ el('stats').replaceChildren()
+ for(const [label,value] of [['匹配',s.tp],['误检',s.fp],['漏检',s.fn],['精确率',s.tp+s.fp?pct(s.precision):'—'],['召回率',s.tp+s.fn?pct(s.recall):'—'],['F1',s.f1.toFixed(3)]]){
+  const box=document.createElement('div'), n=document.createElement('span')
+  box.textContent=label;n.textContent=value;box.append(n);el('stats').append(box)
+ }
+ const gallery=el('gallery'); gallery.replaceChildren()
+ s.cases.forEach(([ok,fp,fn],i)=>{
+  if(mode==='error'&&!fp.length&&!fn.length||mode==='false'&&!fp.length||mode==='miss'&&!fn.length)return
+  const x=d.images[i], item=document.createElement('article'), canvas=document.createElement('canvas'), info=document.createElement('small')
+  const im=new Image()
+  canvas.width=480;canvas.height=Math.round(480*x.h/x.w)
+  im.onload=()=>{
+    const c=canvas.getContext('2d'), scale=480/x.w
+    c.drawImage(im,0,0,canvas.width,canvas.height)
+    for(const [group,arr,color] of [[ok,m.boxes[i],'#3be7ad'],[fp,m.boxes[i],'#ff795f'],[fn,x.gt,'#ffe065']]){
+      c.strokeStyle=color;c.lineWidth=4;c.setLineDash(group===fn?[10,6]:[])
+      for(const k of group){const [a,b,r,z]=arr[k];c.strokeRect(a*scale,b*scale,(r-a)*scale,(z-b)*scale)}
+    }
+  }
+  im.src='data:image/jpeg;base64,'+x.img
+  info.textContent=(i+1)+'　匹配 '+ok.length+'　误检 '+fp.length+'　漏检 '+fn.length
+  info.title=x.name;item.append(canvas,info);gallery.append(item)
+ })
+ if(!gallery.childElementCount)gallery.textContent='当前筛选条件下没有样本。'
+ el('best').disabled=!m.scores.some(r=>r.f1>0)
+}
+el('best').onclick=()=>{const scores=d.models[model.value].scores;slider.value=scores.reduce((k,x,j)=>x.f1>scores[k].f1?j:k,0);draw()}
+slider.oninput=model.onchange=el('filter').onchange=draw;draw()
+</script></html>
+

@@ -1,0 +1,310 @@
+{
+  "climb_course.onnx": {
+    "original": [
+      {
+        "threshold": 0.3,
+        "tp": 46,
+        "fp": 15,
+        "fn": 8,
+        "precision": 0.7541,
+        "recall": 0.8519,
+        "f1": 0.8
+      },
+      {
+        "threshold": 0.4,
+        "tp": 45,
+        "fp": 6,
+        "fn": 9,
+        "precision": 0.8824,
+        "recall": 0.8333,
+        "f1": 0.8571
+      },
+      {
+        "threshold": 0.5,
+        "tp": 42,
+        "fp": 3,
+        "fn": 12,
+        "precision": 0.9333,
+        "recall": 0.7778,
+        "f1": 0.8485
+      },
+      {
+        "threshold": 0.55,
+        "tp": 38,
+        "fp": 1,
+        "fn": 16,
+        "precision": 0.9744,
+        "recall": 0.7037,
+        "f1": 0.8172
+      }
+    ],
+    "dark": [
+      {
+        "threshold": 0.3,
+        "tp": 41,
+        "fp": 5,
+        "fn": 13,
+        "precision": 0.8913,
+        "recall": 0.7593,
+        "f1": 0.82
+      },
+      {
+        "threshold": 0.4,
+        "tp": 39,
+        "fp": 4,
+        "fn": 15,
+        "precision": 0.907,
+        "recall": 0.7222,
+        "f1": 0.8041
+      },
+      {
+        "threshold": 0.5,
+        "tp": 34,
+        "fp": 2,
+        "fn": 20,
+        "precision": 0.9444,
+        "recall": 0.6296,
+        "f1": 0.7556
+      },
+      {
+        "threshold": 0.55,
+        "tp": 27,
+        "fp": 2,
+        "fn": 27,
+        "precision": 0.931,
+        "recall": 0.5,
+        "f1": 0.6506
+      }
+    ],
+    "blur": [
+      {
+        "threshold": 0.3,
+        "tp": 20,
+        "fp": 24,
+        "fn": 34,
+        "precision": 0.4545,
+        "recall": 0.3704,
+        "f1": 0.4082
+      },
+      {
+        "threshold": 0.4,
+        "tp": 18,
+        "fp": 22,
+        "fn": 36,
+        "precision": 0.45,
+        "recall": 0.3333,
+        "f1": 0.383
+      },
+      {
+        "threshold": 0.5,
+        "tp": 16,
+        "fp": 14,
+        "fn": 38,
+        "precision": 0.5333,
+        "recall": 0.2963,
+        "f1": 0.381
+      },
+      {
+        "threshold": 0.55,
+        "tp": 12,
+        "fp": 12,
+        "fn": 42,
+        "precision": 0.5,
+        "recall": 0.2222,
+        "f1": 0.3077
+      }
+    ],
+    "small": [
+      {
+        "threshold": 0.3,
+        "tp": 38,
+        "fp": 10,
+        "fn": 16,
+        "precision": 0.7917,
+        "recall": 0.7037,
+        "f1": 0.7451
+      },
+      {
+        "threshold": 0.4,
+        "tp": 36,
+        "fp": 7,
+        "fn": 18,
+        "precision": 0.8372,
+        "recall": 0.6667,
+        "f1": 0.7423
+      },
+      {
+        "threshold": 0.5,
+        "tp": 35,
+        "fp": 4,
+        "fn": 19,
+        "precision": 0.8974,
+        "recall": 0.6481,
+        "f1": 0.7527
+      },
+      {
+        "threshold": 0.55,
+        "tp": 31,
+        "fp": 3,
+        "fn": 23,
+        "precision": 0.9118,
+        "recall": 0.5741,
+        "f1": 0.7045
+      }
+    ]
+  },
+  "climb_course_int8.onnx": {
+    "original": [
+      {
+        "threshold": 0.3,
+        "tp": 45,
+        "fp": 16,
+        "fn": 9,
+        "precision": 0.7377,
+        "recall": 0.8333,
+        "f1": 0.7826
+      },
+      {
+        "threshold": 0.4,
+        "tp": 45,
+        "fp": 6,
+        "fn": 9,
+        "precision": 0.8824,
+        "recall": 0.8333,
+        "f1": 0.8571
+      },
+      {
+        "threshold": 0.5,
+        "tp": 42,
+        "fp": 4,
+        "fn": 12,
+        "precision": 0.913,
+        "recall": 0.7778,
+        "f1": 0.84
+      },
+      {
+        "threshold": 0.55,
+        "tp": 36,
+        "fp": 2,
+        "fn": 18,
+        "precision": 0.9474,
+        "recall": 0.6667,
+        "f1": 0.7826
+      }
+    ],
+    "dark": [
+      {
+        "threshold": 0.3,
+        "tp": 42,
+        "fp": 6,
+        "fn": 12,
+        "precision": 0.875,
+        "recall": 0.7778,
+        "f1": 0.8235
+      },
+      {
+        "threshold": 0.4,
+        "tp": 37,
+        "fp": 4,
+        "fn": 17,
+        "precision": 0.9024,
+        "recall": 0.6852,
+        "f1": 0.7789
+      },
+      {
+        "threshold": 0.5,
+        "tp": 31,
+        "fp": 3,
+        "fn": 23,
+        "precision": 0.9118,
+        "recall": 0.5741,
+        "f1": 0.7045
+      },
+      {
+        "threshold": 0.55,
+        "tp": 26,
+        "fp": 2,
+        "fn": 28,
+        "precision": 0.9286,
+        "recall": 0.4815,
+        "f1": 0.6341
+      }
+    ],
+    "blur": [
+      {
+        "threshold": 0.3,
+        "tp": 20,
+        "fp": 24,
+        "fn": 34,
+        "precision": 0.4545,
+        "recall": 0.3704,
+        "f1": 0.4082
+      },
+      {
+        "threshold": 0.4,
+        "tp": 18,
+        "fp": 22,
+        "fn": 36,
+        "precision": 0.45,
+        "recall": 0.3333,
+        "f1": 0.383
+      },
+      {
+        "threshold": 0.5,
+        "tp": 14,
+        "fp": 15,
+        "fn": 40,
+        "precision": 0.4828,
+        "recall": 0.2593,
+        "f1": 0.3373
+      },
+      {
+        "threshold": 0.55,
+        "tp": 13,
+        "fp": 11,
+        "fn": 41,
+        "precision": 0.5417,
+        "recall": 0.2407,
+        "f1": 0.3333
+      }
+    ],
+    "small": [
+      {
+        "threshold": 0.3,
+        "tp": 38,
+        "fp": 9,
+        "fn": 16,
+        "precision": 0.8085,
+        "recall": 0.7037,
+        "f1": 0.7525
+      },
+      {
+        "threshold": 0.4,
+        "tp": 36,
+        "fp": 7,
+        "fn": 18,
+        "precision": 0.8372,
+        "recall": 0.6667,
+        "f1": 0.7423
+      },
+      {
+        "threshold": 0.5,
+        "tp": 34,
+        "fp": 5,
+        "fn": 20,
+        "precision": 0.8718,
+        "recall": 0.6296,
+        "f1": 0.7312
+      },
+      {
+        "threshold": 0.55,
+        "tp": 29,
+        "fp": 3,
+        "fn": 25,
+        "precision": 0.9062,
+        "recall": 0.537,
+        "f1": 0.6744
+      }
+    ]
+  }
+}

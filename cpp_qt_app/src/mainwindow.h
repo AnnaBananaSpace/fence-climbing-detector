@@ -61,6 +61,7 @@ private:
     QString defaultDataset_, database_, recordKey_;
     AnnotationPage *annotation_ = nullptr;
     HistoryPage *history_ = nullptr;
+    PyRunner *monitor_ = nullptr;
     PyRunner *settler_ = nullptr;
     PyRunner *runner_ = nullptr;
     TaskPage *active_ = nullptr;

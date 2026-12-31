@@ -1,4 +1,4 @@
-# 翻越围栏检测训练软件 2.3
+# 翻越围栏检测训练软件 3.0
 
 《工程案例》项目 2。延续原 Qt/C++ 训练软件，加入单类别 YOLO 图形化标注，并用菜单、工具栏和状态栏串起标注、训练、量化、检测与业务数据。使用 Qt 6 Widgets／C++17、Python、Ultralytics YOLO11n、ONNX Runtime 和 SQLite。
 
@@ -53,6 +53,9 @@ python py_scripts/history_script.py recover --db data/business.sqlite3 --archive
 
 在项目根目录运行 python tests/test_store.py -v 可复验迁移、重复导入、详情查询、写入回滚与重试。此测试仅使用 Python 标准库和临时数据库。
 
+
 ## 最新演示
 
-[查看更新版视频](../../releases/tag/v2.3-demo)
+新增视频、摄像头、批量检测、警戒区、预警历史、模型清单及训练曲线。详见 [智能监测](docs/智能监测.md)。公开源码不含课程数据、模型和测试视频。请提供本地素材及兼容的单类 ONNX 权重，完整配置见课程提交包。
+
+[下载演示视频](../../releases/tag/v3.0-demo)

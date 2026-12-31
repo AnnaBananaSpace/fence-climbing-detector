@@ -141,9 +141,10 @@ const QString modelFilter = QStringLiteral("检测模型 (*.onnx *.pt)");
 const QString imageFilter = QStringLiteral("图片 (*.jpg *.jpeg *.png *.bmp *.webp)");
 }
 
+PyRunner *installMonitor(QStackedWidget *,QString,QString);
 MainWindow::MainWindow(const QString &root) : root_(root) {
-    setWindowTitle(QStringLiteral("翻越围栏检测训练软件 2.3"));
-    resize(1140, 750);
+    setWindowTitle(QStringLiteral("围栏翻越智能检测与预警系统 3.0"));
+    resize(1220, 814);
     setMinimumSize(970, 650);
     const auto desktop = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation)
         + QStringLiteral("/翻越围栏+512张");
@@ -172,10 +173,10 @@ MainWindow::MainWindow(const QString &root) : root_(root) {
     sidebar->setFixedWidth(183);
     auto *nav = new QVBoxLayout(sidebar);
     nav->setContentsMargins(16, 29, 16, 20);
-    nav->setSpacing(9);
+    nav->setSpacing(5);
     nav->addWidget(label(QStringLiteral("围栏检测"), "brand"));
-    nav->addWidget(label(QStringLiteral("目标检测实验平台"), "muted"));
-    nav->addSpacing(26);
+    nav->addWidget(label(QStringLiteral("智能监测  /  3.0"), "muted"));
+    nav->addSpacing(6);
     auto *group = new QButtonGroup(this);
     stack_ = new QStackedWidget;
     auto openPage = [this](ToolPage page) { stack_->setCurrentIndex(static_cast<int>(page)); };
@@ -190,9 +191,10 @@ MainWindow::MainWindow(const QString &root) : root_(root) {
     stack_->addWidget(history_);
     annotation_ = new AnnotationPage(defaultDataset_, database_, root_ + "/db/schema.sql", this);
     stack_->addWidget(annotation_);
+    monitor_ = installMonitor(stack_,root_,database_);
     const QStringList tabs{QStringLiteral("首页"), QStringLiteral("模型训练"),
                            QStringLiteral("模型量化"), QStringLiteral("检测与评估"),
-                           QStringLiteral("业务数据"), QStringLiteral("图像标注")};
+                           QStringLiteral("业务数据"), QStringLiteral("图像标注"),QStringLiteral("智能监测"),QStringLiteral("记录与模型")};
     for (int i = 0; i < tabs.size(); ++i) {
         auto *button = new QPushButton(tabs[i]);
         button->setProperty("nav", true);
@@ -218,17 +220,17 @@ MainWindow::MainWindow(const QString &root) : root_(root) {
     auto *viewMenu = menuBar()->addMenu(QStringLiteral("视图"));
     auto *tools = addToolBar(QStringLiteral("检测流程"));
     tools->setMovable(false);
-    for (int index : {0, 5, 1, 2, 3, 4}) {
+    for (int index : {0, 5, 1, 2, 3, 6, 7, 4}) {
         auto *action = viewMenu->addAction(tabs[index], this, [this, index] { stack_->setCurrentIndex(index); });
         if (index != 4) tools->addAction(action);
     }
     auto *help = menuBar()->addMenu(QStringLiteral("帮助"));
     help->addAction(QStringLiteral("关于"), this, [this] {
         QMessageBox::about(this, QStringLiteral("关于围栏检测"),
-                           QStringLiteral("翻越围栏检测训练软件 2.3\n工程案例课程项目 · 刘安娜\n使用 Qt 与 Ultralytics YOLO"));
+                           QStringLiteral("围栏翻越智能检测与预警系统 3.0\n工程案例课程项目 · 课程项目组\n使用 Qt 与 Ultralytics YOLO"));
     });
     statusBar()->showMessage(QStringLiteral("就绪"));
-    statusBar()->addPermanentWidget(label(QStringLiteral("© 2026 刘安娜 · 工程案例")));
+    statusBar()->addPermanentWidget(label(QStringLiteral("© 2026 课程项目组 · 工程案例")));
     connect(annotation_, &AnnotationPage::notice, this, [this](const QString &message) {
         statusBar()->showMessage(message, 5500);
     });
@@ -269,10 +271,10 @@ MainWindow::MainWindow(const QString &root) : root_(root) {
         const int rows = trainTable_->rowCount();
         if (rows && trainTable_->item(rows - 1, 0)->text().toInt() >= epoch) return;
         addRow(trainTable_, {QString::number(epoch), formatMetric(data, "metrics/mAP50(B)"),
-            formatMetric(data, "metrics/mAP50-95(B)"), formatMetric(data, "metrics/precision(B)"), formatMetric(data, "metrics/recall(B)")});
+            formatMetric(data, "metrics/mAP50-95(B)"), formatMetric(data, "metrics/precision(B)"), formatMetric(data, "metrics/recall(B)"),formatMetric(data,"train/loss")});
         trainTable_->scrollToBottom();
         if (data.contains("metrics/mAP50(B)") && data.contains("metrics/mAP50-95(B)"))
-            plot_->append(epoch, data.value("metrics/mAP50(B)").toDouble(), data.value("metrics/mAP50-95(B)").toDouble());
+            plot_->append(epoch, data.value("metrics/mAP50(B)").toDouble(), data.value("metrics/mAP50-95(B)").toDouble(),data.value("metrics/precision(B)").toDouble(),data.value("metrics/recall(B)").toDouble(),data.value("train/loss").toDouble());
     });
     connect(runner_, &PyRunner::finished, this, &MainWindow::finish);
     connect(settler_, &PyRunner::finished, this, [this](const QJsonObject &result) {
@@ -384,10 +386,18 @@ QWidget *MainWindow::makeTrain() {
     auto *legend = label(QStringLiteral("<span style='color:#4ce2cb'>● mAP50</span>　"
                                          "<span style='color:#81a9ff'>● mAP50–95</span>"));
     legend->setTextFormat(Qt::RichText);
-    results->addWidget(legend);
+    auto curves=new QComboBox;
+    curves->addItems({"mAP","Precision / Recall","Loss"});
+    auto legendRow=new QHBoxLayout;
+    legendRow->addWidget(legend,1);legendRow->addWidget(curves);
+    results->addLayout(legendRow);
+    connect(curves,&QComboBox::currentIndexChanged,this,[this,legend](int i){
+        plot_->showCurve(i);
+        legend->setText(QStringList{"<font color='#4ce2cb'>● mAP50</font>　<font color='#81a9ff'>● mAP50–95</font>","<font color='#4ce2cb'>● Precision</font>　<font color='#81a9ff'>● Recall</font>","<font color='#4ce2cb'>● 训练损失合计</font>"}[i]);
+    });
     plot_ = new Plot;
     results->addWidget(plot_, 3);
-    trainTable_ = table({QStringLiteral("轮次"), "mAP50", "mAP50–95", "Precision", "Recall"});
+    trainTable_ = table({QStringLiteral("轮次"), "mAP50", "mAP50–95", "Precision", "Recall", "Loss"});
     trainTable_->setMinimumHeight(100);
     results->addWidget(trainTable_, 2);
     row->addWidget(right, 6);
@@ -888,6 +898,12 @@ void MainWindow::finish(const QJsonObject &status) {
 }
 
 void MainWindow::closeEvent(QCloseEvent *event) {
+    if (monitor_->busy()) {
+        event->ignore();
+        connect(monitor_, &PyRunner::finished, this, [this]{close();},Qt::SingleShotConnection);
+        monitor_->stop();
+        return;
+    }
     if (!closing_ && !annotation_->confirmLeave()) {
         event->ignore();
         return;

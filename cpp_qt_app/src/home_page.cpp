@@ -13,7 +13,7 @@
 namespace {
 class Hero : public QWidget {
 public:
-    Hero() { setMinimumHeight(285); }
+    Hero() { setMinimumHeight(220); }
 
 protected:
     void paintEvent(QPaintEvent *) override {
@@ -163,10 +163,10 @@ QWidget *makeHomePage(const std::function<void(ToolPage)> &openPage,
     auto *eyebrow = new QLabel(QStringLiteral("YOLO 目标检测"));
     eyebrow->setObjectName("homeEyebrow");
     copyLayout->addWidget(eyebrow);
-    auto *title = new QLabel(QStringLiteral("翻越围栏检测"));
+    auto *title = new QLabel(QStringLiteral("围栏翻越智能检测"));
     title->setObjectName("homeTitle");
     copyLayout->addWidget(title);
-    auto *intro = new QLabel(QStringLiteral("训练围栏翻越识别模型，查看检测框和置信度。"));
+    auto *intro = new QLabel(QStringLiteral("从图像标注到视频预警，查看检测结果与实验记录。"));
     intro->setObjectName("homeIntro");
     intro->setWordWrap(true);
     copyLayout->addWidget(intro);
@@ -185,7 +185,7 @@ QWidget *makeHomePage(const std::function<void(ToolPage)> &openPage,
     QObject::connect(single, &QPushButton::clicked, page, openSingleImage);
     layout->addWidget(hero, 3);
 
-    auto *heading = new QLabel(QStringLiteral("功能入口"));
+    auto *heading = new QLabel(QStringLiteral("模型开发与验证"));
     heading->setObjectName("homeSection");
     layout->addWidget(heading);
     auto *cards = new QHBoxLayout;

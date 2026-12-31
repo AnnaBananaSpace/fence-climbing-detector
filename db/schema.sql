@@ -85,4 +85,13 @@ INSERT OR IGNORE INTO roles VALUES (1,'admin','本地管理员');
 INSERT OR IGNORE INTO users VALUES (1,'admin','本机操作员',1);
 INSERT OR IGNORE INTO menus VALUES (1,'home','首页',1),(2,'annotation','图像标注',2),
     (3,'train','模型训练',3),(4,'quantize','模型量化',4),(5,'infer','检测与评估',5),(6,'history','业务数据',6);
+INSERT OR IGNORE INTO menus VALUES (7,'monitor','智能监测',7),(8,'records','记录与模型',8);
 INSERT OR IGNORE INTO role_menus SELECT 1,id FROM menus;
+
+CREATE TABLE IF NOT EXISTS watch_runs(
+ id TEXT PRIMARY KEY, started TEXT NOT NULL, mode TEXT NOT NULL, source TEXT NOT NULL,
+ model TEXT NOT NULL, threshold REAL NOT NULL, region TEXT NOT NULL, state TEXT NOT NULL,
+ frames INTEGER DEFAULT 0,hits INTEGER DEFAULT 0,fps REAL DEFAULT 0, folder TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS watch_alerts(
+ id INTEGER PRIMARY KEY, run_id TEXT NOT NULL REFERENCES watch_runs(id) ON DELETE CASCADE,
+ stamp TEXT NOT NULL, frame INTEGER NOT NULL, score REAL NOT NULL, image TEXT NOT NULL);

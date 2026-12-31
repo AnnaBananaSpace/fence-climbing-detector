@@ -16,4 +16,8 @@ inference_results [shape=record,margin=".19,.10",style=filled,fillcolor="#eff4fc
     datasets -> job_datasets [label="1:N"]; jobs -> job_datasets [label="1:N"];
     jobs -> training_epochs [label="1:N"]; jobs -> model_artifacts [label="1:N"];
     jobs -> inference_results [label="1:N"];
-    }
+    
+watch_runs [shape=record,style=filled,fillcolor="#ddf6f0",label="{watch_runs|id PK · started · mode · source|model · threshold · region · state|frames · hits · fps · folder}"];
+watch_alerts [shape=record,style=filled,fillcolor="#ffecd9",label="{watch_alerts|id PK · run_id FK|stamp · frame · score · image}"];
+watch_runs -> watch_alerts [label="1:N"];
+}

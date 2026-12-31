@@ -68,6 +68,11 @@ def run(args):
         emit("progress", epoch=epoch, total=args.epochs)
         metrics = {key: round(float(value), 4) for key, value in trainer.metrics.items()
                    if math.isfinite(float(value))}
+        losses = getattr(trainer, "tloss", None)
+        if losses is not None:
+            loss = sum(float(v) for v in losses.values()) if isinstance(losses, dict) else float(losses.sum())
+            if math.isfinite(loss):
+                metrics["train/loss"] = round(loss, 4)
         if args.history:
             store, key = args.history
             store.epoch(key, epoch, metrics)
@@ -114,3 +119,4 @@ if __name__ == "__main__":
     parser.add_argument("--stop-file", default="")
     history_options(parser)
     raise SystemExit(execute(run, parser.parse_args(), "training"))
+

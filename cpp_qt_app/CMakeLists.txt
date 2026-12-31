@@ -11,6 +11,7 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui Sql)
 
 add_executable(ClimbTrainer WIN32
     src/main.cpp
+    src/monitor.cpp
     src/annotation_page.cpp
     src/annotation_page.h
     src/home_page.cpp

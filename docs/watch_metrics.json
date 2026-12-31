@@ -1,0 +1,206 @@
+{
+  "quant/course-pair/climb_course": {
+    "original": {
+      "threshold": 0.4,
+      "tp": 45,
+      "fp": 6,
+      "fn": 9,
+      "precision": 0.8824,
+      "recall": 0.8333,
+      "f1": 0.8571,
+      "ms": 42.74,
+      "images": 48
+    },
+    "dark": {
+      "threshold": 0.4,
+      "tp": 39,
+      "fp": 4,
+      "fn": 15,
+      "precision": 0.907,
+      "recall": 0.7222,
+      "f1": 0.8041,
+      "ms": 45.25,
+      "images": 48
+    },
+    "blur": {
+      "threshold": 0.4,
+      "tp": 18,
+      "fp": 22,
+      "fn": 36,
+      "precision": 0.45,
+      "recall": 0.3333,
+      "f1": 0.383,
+      "ms": 44.69,
+      "images": 48
+    },
+    "small": {
+      "threshold": 0.4,
+      "tp": 36,
+      "fp": 7,
+      "fn": 18,
+      "precision": 0.8372,
+      "recall": 0.6667,
+      "f1": 0.7423,
+      "ms": 43.67,
+      "images": 48
+    },
+    "background": {
+      "threshold": 0.4,
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "ms": 46.88,
+      "images": 45
+    },
+    "people": {
+      "threshold": 0.4,
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "ms": 68.42,
+      "images": 2
+    }
+  },
+  "quant/course-pair/climb_course_int8": {
+    "original": {
+      "threshold": 0.4,
+      "tp": 45,
+      "fp": 6,
+      "fn": 9,
+      "precision": 0.8824,
+      "recall": 0.8333,
+      "f1": 0.8571,
+      "ms": 106.88,
+      "images": 48
+    },
+    "dark": {
+      "threshold": 0.4,
+      "tp": 37,
+      "fp": 4,
+      "fn": 17,
+      "precision": 0.9024,
+      "recall": 0.6852,
+      "f1": 0.7789,
+      "ms": 100.71,
+      "images": 48
+    },
+    "blur": {
+      "threshold": 0.4,
+      "tp": 18,
+      "fp": 22,
+      "fn": 36,
+      "precision": 0.45,
+      "recall": 0.3333,
+      "f1": 0.383,
+      "ms": 93.39,
+      "images": 48
+    },
+    "small": {
+      "threshold": 0.4,
+      "tp": 36,
+      "fp": 7,
+      "fn": 18,
+      "precision": 0.8372,
+      "recall": 0.6667,
+      "f1": 0.7423,
+      "ms": 89.06,
+      "images": 48
+    },
+    "background": {
+      "threshold": 0.4,
+      "tp": 0,
+      "fp": 2,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "ms": 89.61,
+      "images": 45
+    },
+    "people": {
+      "threshold": 0.4,
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "ms": 87.33,
+      "images": 2
+    }
+  },
+  "robust/climb_augmented": {
+    "original": {
+      "threshold": 0.4,
+      "tp": 46,
+      "fp": 9,
+      "fn": 8,
+      "precision": 0.8364,
+      "recall": 0.8519,
+      "f1": 0.844,
+      "ms": 66.86,
+      "images": 48
+    },
+    "dark": {
+      "threshold": 0.4,
+      "tp": 35,
+      "fp": 7,
+      "fn": 19,
+      "precision": 0.8333,
+      "recall": 0.6481,
+      "f1": 0.7292,
+      "ms": 90.13,
+      "images": 48
+    },
+    "blur": {
+      "threshold": 0.4,
+      "tp": 34,
+      "fp": 3,
+      "fn": 20,
+      "precision": 0.9189,
+      "recall": 0.6296,
+      "f1": 0.7473,
+      "ms": 98.94,
+      "images": 48
+    },
+    "small": {
+      "threshold": 0.4,
+      "tp": 37,
+      "fp": 3,
+      "fn": 17,
+      "precision": 0.925,
+      "recall": 0.6852,
+      "f1": 0.7872,
+      "ms": 112.07,
+      "images": 48
+    },
+    "background": {
+      "threshold": 0.4,
+      "tp": 0,
+      "fp": 2,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "ms": 66.25,
+      "images": 45
+    },
+    "people": {
+      "threshold": 0.4,
+      "tp": 0,
+      "fp": 3,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "ms": 48.41,
+      "images": 2
+    }
+  }
+}
